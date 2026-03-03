@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050510">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="AIがスマホから作った魔法のアプリ / Magic app created by AI from a smartphone">
+  <meta property="og:title" content="Claude Code Magic ✨">
+  <meta property="og:description" content="スマホからAIがこのアプリを作りました / An AI built this from a phone.">
+  <title>Claude Code Magic ✨ | AIが作った</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Noto+Sans+JP:wght@400;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ─── Design Tokens ─────────────────────────────────────── */
+    :root {
+      --color-bg:          #050510;
+      --color-surface:     #0d0d2b;
+      --color-neon-purple: #b24bff;
+      --color-neon-blue:   #4d9fff;
+      --color-neon-cyan:   #00e5ff;
+      --color-neon-pink:   #ff4dc4;
+      --color-neon-green:  #39ff8f;
+      --glass-bg:          rgba(255,255,255,0.04);
+      --glass-border:      rgba(255,255,255,0.10);
+      --glass-blur:        20px;
+      --gradient-primary:  linear-gradient(135deg, #b24bff, #00e5ff);
+      --gradient-hero:     linear-gradient(180deg, #00e5ff 0%, #b24bff 100%);
+      --font-mono:         'Space Mono', 'Courier New', monospace;
+      --font-sans:         'Noto Sans JP', system-ui, -apple-system, sans-serif;
+      --ease-out-expo:     cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-spring:       cubic-bezier(0.34, 1.56, 0.64, 1);
+      --safe-top:          env(safe-area-inset-top, 0px);
+      --safe-bottom:       env(safe-area-inset-bottom, 20px);
+    }
+
+    /* ─── Reset ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+    body {
+      background: var(--color-bg);
+      color: #fff;
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      min-height: 100dvh;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    button { cursor: pointer; font-family: inherit; }
+    .hidden { display: none !important; }
+
+    /* ─── Canvas layers ──────────────────────────────────────── */
+    #bg-canvas, #matrix-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #bg-canvas      { z-index: 0; }
+    #matrix-canvas  { z-index: 1; opacity: 0.10; mix-blend-mode: screen; }
+
+    /* ─── Keyframes ──────────────────────────────────────────── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes overlayOut {
+      from { opacity: 1; }
+      to   { opacity: 0; pointer-events: none; }
+    }
+    @keyframes terminalIn {
+      from { opacity: 0; transform: translateY(60px) scale(0.95); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes terminalOut {
+      from { opacity: 1; transform: scale(1); filter: blur(0); }
+      to   { opacity: 0; transform: scale(0.85); filter: blur(8px); }
+    }
+    @keyframes mainReveal {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes cardReveal {
+      from { opacity: 0; transform: translateY(16px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes cursorBlink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0; }
+    }
+    @keyframes badgePulse {
+      0%   { box-shadow: 0 0 0 0 rgba(178,75,255,0.7); }
+      70%  { box-shadow: 0 0 0 20px rgba(178,75,255,0); }
+      100% { box-shadow: 0 0 0 0 rgba(178,75,255,0); }
+    }
+    @keyframes logoSpin {
+      from { transform: rotate(-180deg) scale(0); opacity: 0; }
+      to   { transform: rotate(0deg) scale(1); opacity: 1; }
+    }
+    @keyframes textShimmer {
+      0%   { background-position: -200% center; }
+      100% { background-position:  200% center; }
+    }
+    @keyframes shareGlow {
+      0%, 100% { box-shadow: 0 0 20px rgba(178,75,255,0.5); }
+      50%       { box-shadow: 0 0 40px rgba(0,229,255,0.7), 0 0 80px rgba(178,75,255,0.4); }
+    }
+    @keyframes particleFly {
+      0%   { transform: translate(0,0) scale(1);                  opacity: 1; }
+      100% { transform: translate(var(--dx),var(--dy)) scale(0);  opacity: 0; }
+    }
+    @keyframes confettiFall {
+      0%   { transform: translateY(-20px) rotate(0deg);   opacity: 1; }
+      100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+    }
+    @keyframes counterUp {
+      from { transform: scale(1.3); color: var(--color-neon-cyan); }
+      to   { transform: scale(1);   color: #fff; }
+    }
+    @keyframes glowOrb {
+      0%   { transform: translate(0,0) scale(1); }
+      33%  { transform: translate(20px,-15px) scale(1.04); }
+      66%  { transform: translate(-10px,12px) scale(0.97); }
+      100% { transform: translate(0,0) scale(1); }
+    }
+    @keyframes secretReveal {
+      from { opacity: 0; transform: translateY(20px) scale(0.95); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* ─── Intro Overlay ──────────────────────────────────────── */
+    #intro-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 40px 32px;
+      text-align: center;
+      background: var(--color-bg);
+      transition: opacity 0.6s ease-in;
+    }
+    #intro-overlay.fade-out {
+      animation: overlayOut 0.6s ease-in forwards;
+    }
+    .intro-sub {
+      font-family: var(--font-sans);
+      font-size: 14px;
+      color: rgba(255,255,255,0.55);
+      letter-spacing: 0.04em;
+      opacity: 0;
+      animation: fadeUp 0.8s var(--ease-out-expo) 0.4s forwards;
+    }
+    .intro-main {
+      font-family: var(--font-sans);
+      font-size: clamp(24px, 8vw, 40px);
+      font-weight: 800;
+      line-height: 1.2;
+      background: var(--gradient-hero);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      opacity: 0;
+      animation: fadeUp 0.9s var(--ease-out-expo) 1.5s forwards;
+    }
+    .intro-skip {
+      position: absolute;
+      bottom: calc(var(--safe-bottom) + 20px);
+      font-size: 12px;
+      color: rgba(255,255,255,0.25);
+      opacity: 0;
+      animation: fadeUp 0.6s ease 2.2s forwards;
+    }
+
+    /* ─── Terminal ───────────────────────────────────────────── */
+    #terminal-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      padding-top: calc(var(--safe-top) + 20px);
+    }
+    #terminal-wrap.sliding-in {
+      animation: terminalIn 0.6s var(--ease-out-expo) forwards;
+    }
+    #terminal-wrap.morph-out {
+      animation: terminalOut 0.5s var(--ease-out-expo) forwards;
+    }
+    .terminal-window {
+      width: 100%;
+      max-width: 460px;
+      max-height: 72dvh;
+      background: rgba(8, 8, 24, 0.97);
+      border: 1px solid rgba(0,229,255,0.25);
+      border-radius: 14px;
+      box-shadow:
+        0 0 0 1px rgba(178,75,255,0.1),
+        0 24px 64px rgba(0,0,0,0.85),
+        0 0 80px rgba(178,75,255,0.12);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    /* CRT scanlines */
+    .terminal-window::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg, transparent, transparent 2px,
+        rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px
+      );
+      pointer-events: none;
+      z-index: 5;
+    }
+    .terminal-bar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 12px 16px;
+      background: rgba(255,255,255,0.04);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      flex-shrink: 0;
+    }
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot.r { background: #ff5f56; }
+    .dot.y { background: #ffbd2e; }
+    .dot.g { background: #27c93f; }
+    .term-title {
+      margin: 0 auto;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: rgba(255,255,255,0.35);
+    }
+    #terminal-body {
+      padding: 16px;
+      overflow-y: auto;
+      flex: 1;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    #terminal-body::-webkit-scrollbar { display: none; }
+    #terminal-code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.7;
+      color: #cdd6f4;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    #t-cursor {
+      display: inline-block;
+      width: 8px; height: 14px;
+      background: var(--color-neon-cyan);
+      vertical-align: text-bottom;
+      animation: cursorBlink 0.8s step-end infinite;
+      border-radius: 1px;
+    }
+    /* Syntax colours */
+    .sc { color: #6272a4; }   /* comment */
+    .st { color: #ff79c6; }   /* tag */
+    .sa { color: #50fa7b; }   /* attr */
+    .sv { color: #f1fa8c; }   /* string value */
+    .sk { color: #8be9fd; }   /* keyword/special */
+
+    /* ─── Main Content ───────────────────────────────────────── */
+    #main-content {
+      position: relative;
+      z-index: 30;
+      min-height: 100dvh;
+      padding: calc(var(--safe-top) + 40px) 20px calc(var(--safe-bottom) + 40px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      max-width: 520px;
+      margin: 0 auto;
+      animation: mainReveal 0.6s var(--ease-out-expo) forwards;
+    }
+
+    /* Badge */
+    .badge {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(178,75,255,0.12);
+      border: 1px solid rgba(178,75,255,0.4);
+      border-radius: 100px;
+      padding: 12px 24px;
+      animation: badgePulse 2.5s ease-out infinite;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: pointer;
+    }
+    .badge-logo {
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      background: var(--gradient-primary);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      animation: logoSpin 0.8s var(--ease-spring) 0.2s both;
+      flex-shrink: 0;
+    }
+    .badge-text {
+      display: flex;
+      flex-direction: column;
+    }
+    .badge-text small {
+      font-size: 10px;
+      color: rgba(255,255,255,0.5);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-family: var(--font-mono);
+    }
+    .badge-text strong {
+      font-size: 15px;
+      color: #fff;
+      font-weight: 700;
+    }
+
+    /* Hero */
+    .hero-title {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hero-en {
+      font-size: clamp(28px, 9vw, 48px);
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--color-neon-purple), var(--color-neon-cyan), var(--color-neon-purple));
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: textShimmer 3s linear infinite;
+      line-height: 1.1;
+    }
+    .hero-jp {
+      font-family: var(--font-sans);
+      font-size: 14px;
+      color: rgba(255,255,255,0.45);
+      letter-spacing: 0.04em;
+    }
+
+    /* Glass card base */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 20px;
+      width: 100%;
+    }
+
+    /* Stats grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      width: 100%;
+    }
+    .stat-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+      padding: 16px 12px;
+    }
+    .stat-card:nth-child(1) { animation: cardReveal 0.5s var(--ease-out-expo) 0.1s both; }
+    .stat-card:nth-child(2) { animation: cardReveal 0.5s var(--ease-out-expo) 0.2s both; }
+    .stat-card:nth-child(3) { animation: cardReveal 0.5s var(--ease-out-expo) 0.3s both; }
+    .stat-card:nth-child(4) { animation: cardReveal 0.5s var(--ease-out-expo) 0.4s both; }
+    .stat-icon  { font-size: 22px; }
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: rgba(255,255,255,0.4);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--color-neon-cyan);
+    }
+    #uptime { animation: counterUp 0.3s ease; }
+
+    /* Message */
+    .message-card { animation: cardReveal 0.5s var(--ease-out-expo) 0.5s both; }
+    .msg-en {
+      font-size: 14px;
+      line-height: 1.7;
+      color: rgba(255,255,255,0.75);
+      margin-bottom: 14px;
+    }
+    .msg-jp {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.9;
+      color: rgba(255,255,255,0.45);
+    }
+
+    /* AI model chip */
+    .model-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(178,75,255,0.15);
+      border: 1px solid rgba(178,75,255,0.3);
+      border-radius: 100px;
+      padding: 4px 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--color-neon-purple);
+      margin-top: 14px;
+    }
+
+    /* Share button */
+    #share-btn {
+      width: 100%;
+      max-width: 320px;
+      padding: 16px 24px;
+      border: none;
+      border-radius: 100px;
+      background: var(--gradient-primary);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: var(--font-sans);
+      animation: shareGlow 2s ease-in-out infinite, cardReveal 0.5s var(--ease-out-expo) 0.6s both;
+      touch-action: manipulation;
+      letter-spacing: 0.02em;
+    }
+    #share-btn:active { transform: scale(0.96); }
+
+    /* Hint */
+    .hint {
+      font-size: 12px;
+      color: rgba(255,255,255,0.25);
+      text-align: center;
+      line-height: 1.8;
+      animation: cardReveal 0.5s var(--ease-out-expo) 0.7s both;
+    }
+
+    /* Secret message */
+    #secret-msg {
+      position: fixed;
+      bottom: calc(var(--safe-bottom) + 80px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 40px);
+      max-width: 340px;
+      z-index: 50;
+      text-align: center;
+      padding: 20px;
+      background: rgba(178,75,255,0.15);
+      border: 1px solid rgba(178,75,255,0.4);
+      border-radius: 16px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      animation: secretReveal 0.4s var(--ease-spring) forwards;
+    }
+    #secret-msg p { font-size: 13px; line-height: 1.8; color: rgba(255,255,255,0.8); }
+    #secret-msg p:first-child { font-size: 18px; margin-bottom: 8px; }
+
+    /* Particle container */
+    #particles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      overflow: hidden;
+    }
+    .particle {
+      position: fixed;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: calc(var(--safe-bottom) + 24px);
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: rgba(178,75,255,0.9);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 100px;
+      font-size: 13px;
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 60;
+      white-space: nowrap;
+      font-family: var(--font-sans);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Tap counter */
+    #tap-count-wrap {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: rgba(255,255,255,0.25);
+      animation: cardReveal 0.5s var(--ease-out-expo) 0.8s both;
+    }
+    #tap-count {
+      color: var(--color-neon-cyan);
+      font-weight: 700;
+    }
+
+    /* Responsive */
+    @media (min-width: 400px) {
+      .hero-en { font-size: clamp(32px, 10vw, 52px); }
+    }
+    @media (min-width: 768px) {
+      .stats-grid { grid-template-columns: repeat(4, 1fr); }
+      #main-content { max-width: 680px; padding-top: 60px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Background canvases -->
+<canvas id="bg-canvas"></canvas>
+<canvas id="matrix-canvas"></canvas>
+
+<!-- Phase 1: Intro overlay -->
+<div id="intro-overlay">
+  <p class="intro-sub">スマホから Claude Code on the Web を使って...</p>
+  <p class="intro-main">AIがこのアプリを<br>作りました</p>
+  <span class="intro-skip">タップでスキップ</span>
+</div>
+
+<!-- Phase 2: Terminal -->
+<div id="terminal-wrap" class="hidden">
+  <div class="terminal-window">
+    <div class="terminal-bar">
+      <span class="dot r"></span>
+      <span class="dot y"></span>
+      <span class="dot g"></span>
+      <span class="term-title">claude-code — index.html</span>
+    </div>
+    <div id="terminal-body">
+      <pre id="terminal-code"></pre><span id="t-cursor"></span>
+    </div>
+  </div>
+</div>
+
+<!-- Phase 3: Main content -->
+<main id="main-content" class="hidden">
+
+  <!-- Badge (long-press for secret) -->
+  <div class="badge" id="badge">
+    <div class="badge-logo">✦</div>
+    <div class="badge-text">
+      <small>Created by</small>
+      <strong>Claude Code</strong>
+    </div>
+  </div>
+
+  <!-- Hero -->
+  <div class="hero-title">
+    <div class="hero-en">Magic, Made Real</div>
+    <div class="hero-jp">魔法が現実になった</div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="glass stat-card">
+      <div class="stat-icon">🕐</div>
+      <div class="stat-label">Born At / 誕生</div>
+      <div class="stat-value" id="born-time">--:--:--</div>
+    </div>
+    <div class="glass stat-card">
+      <div class="stat-icon">📝</div>
+      <div class="stat-label">Lines of Code</div>
+      <div class="stat-value" id="lines-val">0</div>
+    </div>
+    <div class="glass stat-card">
+      <div class="stat-icon">📱</div>
+      <div class="stat-label">Device / デバイス</div>
+      <div class="stat-value" id="device-val" style="font-size:13px">—</div>
+    </div>
+    <div class="glass stat-card">
+      <div class="stat-icon">⏱</div>
+      <div class="stat-label">Uptime / 稼働時間</div>
+      <div class="stat-value" id="uptime">00:00:00</div>
+    </div>
+  </div>
+
+  <!-- Message -->
+  <div class="glass message-card">
+    <p class="msg-en">
+      From a phone, you commanded an AI to build this entire experience —
+      and it appeared. That's not a trick. That's the future.
+    </p>
+    <p class="msg-jp">
+      スマホから一言で、AIがこの体験を<br>
+      丸ごと作り上げました。<br>
+      これは手品じゃない。これが未来です。
+    </p>
+    <div class="model-chip">🤖 claude-sonnet-4-6</div>
+  </div>
+
+  <!-- Share -->
+  <button id="share-btn">✨ この魔法をシェア / Share the Magic</button>
+
+  <!-- Tap counter -->
+  <div id="tap-count-wrap">タップ回数: <span id="tap-count">0</span> 回</div>
+
+  <!-- Hint -->
+  <p class="hint">
+    タップで花火 ✦ バッジ長押しで秘密<br>
+    Tap for sparks · Long-press badge for secret
+  </p>
+
+</main>
+
+<!-- Particles overlay -->
+<div id="particles"></div>
+
+<!-- Secret message (hidden) -->
+<div id="secret-msg" class="hidden">
+  <p>🤫</p>
+  <p>秘密を発見しました！<br>このアプリは、スマホからの<br>一回の会話だけで作られました。</p>
+  <p style="margin-top:10px; font-size:11px; color:rgba(255,255,255,0.4)">You found it! This entire app was created in a single conversation with Claude, from a phone.</p>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════
+const S = {
+  phase: 'intro',
+  bornAt: new Date(),
+  tapCount: 0,
+  secretShown: false,
+  longPressTimer: null,
+  lastShakeTime: 0,
+  shakeThreshold: 18,
+  prevAccel: {x:0, y:0, z:0},
+  paused: false,
+  starFrame: null,
+  matrixFrame: null,
+  lastMatrix: 0,
+};
+
+const TOTAL_LINES = 380;
+
+// ══════════════════════════════════════════════
+//  STAR FIELD
+// ══════════════════════════════════════════════
+(function initStars() {
+  const cv = document.getElementById('bg-canvas');
+  const cx = cv.getContext('2d');
+  let stars = [];
+
+  function seed() {
+    cv.width  = window.innerWidth;
+    cv.height = window.innerHeight;
+    stars = Array.from({length: 160}, () => ({
+      x: Math.random() * cv.width,
+      y: Math.random() * cv.height,
+      r: Math.random() * 1.4 + 0.3,
+      spd: Math.random() * 0.12 + 0.04,
+      tw: Math.random() * Math.PI * 2,
+      tws: Math.random() * 0.02 + 0.008,
+    }));
+  }
+
+  function draw(t) {
+    if (S.paused) { S.starFrame = requestAnimationFrame(draw); return; }
+    cx.clearRect(0, 0, cv.width, cv.height);
+
+    // Purple orb top-left
+    const g1 = cx.createRadialGradient(cv.width*.15, cv.height*.25, 0, cv.width*.15, cv.height*.25, cv.width*.5);
+    g1.addColorStop(0, 'rgba(178,75,255,0.09)');
+    g1.addColorStop(1, 'transparent');
+    cx.fillStyle = g1; cx.fillRect(0,0,cv.width,cv.height);
+
+    // Cyan orb bottom-right
+    const g2 = cx.createRadialGradient(cv.width*.85, cv.height*.75, 0, cv.width*.85, cv.height*.75, cv.width*.45);
+    g2.addColorStop(0, 'rgba(0,229,255,0.07)');
+    g2.addColorStop(1, 'transparent');
+    cx.fillStyle = g2; cx.fillRect(0,0,cv.width,cv.height);
+
+    // Stars
+    for (const s of stars) {
+      const b = 0.2 + 0.8 * (0.5 + 0.5 * Math.sin(t * s.tws + s.tw));
+      cx.beginPath();
+      cx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+      cx.fillStyle = `rgba(255,255,255,${b})`;
+      cx.fill();
+      s.y -= s.spd;
+      if (s.y < -2) { s.y = cv.height + 2; s.x = Math.random() * cv.width; }
+    }
+    S.starFrame = requestAnimationFrame(draw);
+  }
+
+  window.addEventListener('resize', seed, {passive:true});
+  seed();
+  S.starFrame = requestAnimationFrame(draw);
+})();
+
+// ══════════════════════════════════════════════
+//  MATRIX RAIN
+// ══════════════════════════════════════════════
+(function initMatrix() {
+  const cv = document.getElementById('matrix-canvas');
+  const cx = cv.getContext('2d');
+  const CHARS = 'アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789ABCDEFGHIJKLMNOP@#$%';
+  const FS = 13;
+  let cols, drops;
+
+  function seed() {
+    cv.width = window.innerWidth;
+    cv.height = window.innerHeight;
+    cols = Math.floor(cv.width / FS);
+    drops = Array.from({length:cols}, () => Math.random() * -40);
+  }
+
+  function draw(t) {
+    if (t - S.lastMatrix < 50) { S.matrixFrame = requestAnimationFrame(draw); return; }
+    S.lastMatrix = t;
+    if (S.paused) { S.matrixFrame = requestAnimationFrame(draw); return; }
+
+    cx.fillStyle = 'rgba(5,5,16,0.05)';
+    cx.fillRect(0, 0, cv.width, cv.height);
+    cx.font = `${FS}px "Space Mono", monospace`;
+
+    for (let i = 0; i < cols; i++) {
+      const ch = CHARS[Math.floor(Math.random() * CHARS.length)];
+      cx.fillStyle = 'rgba(0,229,255,0.18)';
+      cx.fillText(ch, i * FS, drops[i] * FS);
+      if (drops[i] * FS > cv.height && Math.random() > 0.978) drops[i] = 0;
+      drops[i] += 0.4;
+    }
+    S.matrixFrame = requestAnimationFrame(draw);
+  }
+
+  window.addEventListener('resize', seed, {passive:true});
+  seed();
+  S.matrixFrame = requestAnimationFrame(draw);
+})();
+
+// ══════════════════════════════════════════════
+//  TYPEWRITER
+// ══════════════════════════════════════════════
+const CODE_SNIPPET = `<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <!-- Built by Claude Code on the Web -->
+  <!-- From a smartphone, in one conversation -->
+  <title>Claude Code Magic ✨</title>
+  <style>
+    :root {
+      --neon-purple: #b24bff;
+      --neon-cyan:   #00e5ff;
+    }
+    body {
+      background: #050510;
+      color: #fff;
+      font-family: 'Noto Sans JP';
+    }
+    .badge {
+      border: 1px solid var(--neon-purple);
+      border-radius: 100px;
+      animation: badgePulse 2.5s infinite;
+    }
+    h1 {
+      background: linear-gradient(
+        135deg, var(--neon-purple), var(--neon-cyan)
+      );
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+  <div id="intro-overlay">
+    <p>スマホから Claude Code を使って...</p>
+    <p>AIがこのアプリを作りました</p>
+  </div>
+  <main>
+    <div class="badge">✦ Created by Claude Code</div>
+    <h1>Magic, Made Real<br>魔法が現実になった</h1>
+  </main>
+  <script>
+    /* ✨ ${TOTAL_LINES} lines of pure magic */
+    /* Tap for sparks, shake for confetti */
+  <\/script>
+</body>
+</html>`;
+
+function syntaxHL(text) {
+  return text
+    .replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span class="sc">$1</span>')
+    .replace(/(&lt;\/?[\w\s="':./!-]+&gt;)/g, (m) => {
+      return m.replace(/^(&lt;\/?)([\w!]+)/, '<span class="st">$1$2</span>')
+               .replace(/([\w-]+=)(["'][^"']*["'])/g, '<span class="sa">$1</span><span class="sv">$2</span>');
+    })
+    .replace(/(var\(--[\w-]+\))/g, '<span class="sk">$1</span>');
+}
+
+function typeWriter(el, text, onDone) {
+  const escaped = text
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;');
+
+  let i = 0;
+  let raw = '';
+
+  function step() {
+    if (i >= escaped.length) {
+      el.innerHTML = syntaxHL(raw);
+      onDone && onDone();
+      return;
+    }
+    raw += escaped[i];
+    // Update display every few chars for perf
+    if (i % 3 === 0) el.innerHTML = syntaxHL(raw);
+    i++;
+    const ch = escaped[i-1];
+    let delay = 14 + Math.random() * 20;
+    if (ch === '\n')   delay = 35;
+    if (ch === ' ')    delay = 8;
+    if (ch === '&')    delay = 5;  // entity chars — rush through
+    if (Math.random() < 0.015) delay += 120 + Math.random() * 150;
+    // Scroll terminal
+    const body = el.closest('#terminal-body');
+    if (body) body.scrollTop = body.scrollHeight;
+    setTimeout(step, delay);
+  }
+  step();
+}
+
+// ══════════════════════════════════════════════
+//  PARTICLES
+// ══════════════════════════════════════════════
+const BURST_COLORS = ['#b24bff','#4d9fff','#00e5ff','#ff4dc4','#39ff8f','#fff','#ffb347','#ff6b6b'];
+
+function burst(x, y) {
+  const container = document.getElementById('particles');
+  const COUNT = 18;
+  for (let i = 0; i < COUNT; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const angle = (i / COUNT) * Math.PI * 2 + Math.random() * 0.5;
+    const dist  = 55 + Math.random() * 75;
+    const dx    = Math.cos(angle) * dist;
+    const dy    = Math.sin(angle) * dist;
+    const size  = 4 + Math.random() * 5;
+    const color = BURST_COLORS[Math.floor(Math.random() * BURST_COLORS.length)];
+    const dur   = 380 + Math.random() * 360;
+    const shape = Math.random() > 0.5 ? '50%' : '2px';
+    p.style.cssText = `
+      left:${x}px; top:${y}px;
+      width:${size}px; height:${size}px;
+      background:${color};
+      border-radius:${shape};
+      --dx:${dx}px; --dy:${dy}px;
+      animation: particleFly ${dur}ms cubic-bezier(0.16,1,0.3,1) forwards;
+      box-shadow: 0 0 ${size*2}px ${color};
+    `;
+    container.appendChild(p);
+    setTimeout(() => p.remove(), dur + 60);
+  }
+}
+
+function confetti() {
+  const container = document.getElementById('particles');
+  const COUNT = 70;
+  for (let i = 0; i < COUNT; i++) {
+    setTimeout(() => {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const color = BURST_COLORS[Math.floor(Math.random() * BURST_COLORS.length)];
+      const size  = 6 + Math.random() * 7;
+      const left  = Math.random() * 100;
+      const dur   = 1400 + Math.random() * 1400;
+      const delay = Math.random() * 400;
+      p.style.cssText = `
+        left:${left}vw; top:-20px;
+        width:${size}px; height:${size}px;
+        background:${color};
+        border-radius:${Math.random() > 0.5 ? '50%' : '2px'};
+        animation: confettiFall ${dur}ms linear ${delay}ms forwards;
+      `;
+      container.appendChild(p);
+      setTimeout(() => p.remove(), dur + delay + 100);
+    }, i * 18);
+  }
+}
+
+// ══════════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════════
+function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  requestAnimationFrame(() => { requestAnimationFrame(() => t.classList.add('show')); });
+  setTimeout(() => {
+    t.classList.remove('show');
+    setTimeout(() => t.remove(), 300);
+  }, 2500);
+}
+
+// ══════════════════════════════════════════════
+//  STATS
+// ══════════════════════════════════════════════
+function showStats() {
+  const b = S.bornAt;
+  const pad = n => String(n).padStart(2,'0');
+  document.getElementById('born-time').textContent =
+    `${pad(b.getHours())}:${pad(b.getMinutes())}:${pad(b.getSeconds())}`;
+
+  // Lines count-up
+  const target = TOTAL_LINES;
+  const dur = 1200;
+  const t0 = performance.now();
+  function tick(now) {
+    const p = Math.min((now - t0) / dur, 1);
+    const v = Math.floor((1-(1-p)**3) * target);
+    document.getElementById('lines-val').textContent = v.toLocaleString();
+    if (p < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  // Device
+  const mob = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  document.getElementById('device-val').textContent = mob ? 'スマホ 📱' : 'Desktop 💻';
+}
+
+function startUptime() {
+  const el = document.getElementById('uptime');
+  function tick() {
+    const d = Date.now() - S.bornAt.getTime();
+    const h = Math.floor(d/3600000);
+    const m = Math.floor((d%3600000)/60000);
+    const s = Math.floor((d%60000)/1000);
+    const pad = n => String(n).padStart(2,'0');
+    el.textContent = `${pad(h)}:${pad(m)}:${pad(s)}`;
+  }
+  tick();
+  setInterval(tick, 1000);
+}
+
+// ══════════════════════════════════════════════
+//  PHASE ORCHESTRATION
+// ══════════════════════════════════════════════
+function gotoTerminal() {
+  if (S.phase !== 'intro') return;
+  S.phase = 'terminal';
+
+  const overlay = document.getElementById('intro-overlay');
+  overlay.classList.add('fade-out');
+  setTimeout(() => overlay.classList.add('hidden'), 650);
+
+  const tw = document.getElementById('terminal-wrap');
+  tw.classList.remove('hidden');
+  requestAnimationFrame(() => { requestAnimationFrame(() => tw.classList.add('sliding-in')); });
+
+  setTimeout(() => {
+    const code = document.getElementById('terminal-code');
+    const cursor = document.getElementById('t-cursor');
+    typeWriter(code, CODE_SNIPPET, () => {
+      cursor.style.animation = 'none';
+      cursor.style.opacity = '1';
+      setTimeout(gotoMain, 900);
+    });
+  }, 700);
+}
+
+function gotoMain() {
+  if (S.phase !== 'terminal') return;
+  S.phase = 'main';
+
+  const tw = document.getElementById('terminal-wrap');
+  tw.classList.add('morph-out');
+  setTimeout(() => tw.classList.add('hidden'), 520);
+
+  const main = document.getElementById('main-content');
+  setTimeout(() => {
+    main.classList.remove('hidden');
+    showStats();
+    startUptime();
+    // Burst from centre on reveal
+    setTimeout(() => burst(window.innerWidth/2, window.innerHeight/2), 200);
+  }, 300);
+}
+
+// ══════════════════════════════════════════════
+//  INTRO → auto-advance & skip
+// ══════════════════════════════════════════════
+const INTRO_DELAY = 3300;
+let introTimer = setTimeout(gotoTerminal, INTRO_DELAY);
+
+document.getElementById('intro-overlay').addEventListener('click', () => {
+  clearTimeout(introTimer);
+  gotoTerminal();
+}, {once:true});
+
+// ══════════════════════════════════════════════
+//  TAP / CLICK PARTICLES
+// ══════════════════════════════════════════════
+let tapEl = document.getElementById('tap-count');
+
+document.addEventListener('click', (e) => {
+  burst(e.clientX, e.clientY);
+  S.tapCount++;
+  if (tapEl) tapEl.textContent = S.tapCount;
+});
+document.addEventListener('touchstart', (e) => {
+  Array.from(e.touches).forEach(t => burst(t.clientX, t.clientY));
+  S.tapCount += e.touches.length;
+  if (tapEl) tapEl.textContent = S.tapCount;
+
+  // Easter egg at 20 taps
+  if (S.tapCount === 20) {
+    confetti();
+    toast('🎉 20回タップ達成！ / 20 taps!');
+  }
+}, {passive:true});
+
+// ══════════════════════════════════════════════
+//  BADGE LONG-PRESS SECRET
+// ══════════════════════════════════════════════
+const badge = document.getElementById('badge');
+const secret = document.getElementById('secret-msg');
+
+function startLongPress(x, y) {
+  S.longPressTimer = setTimeout(() => {
+    S.secretShown = !S.secretShown;
+    if (S.secretShown) {
+      secret.classList.remove('hidden');
+      burst(x, y);
+      if (navigator.vibrate) navigator.vibrate([40,20,40]);
+    } else {
+      secret.classList.add('hidden');
+    }
+  }, 700);
+}
+function cancelLongPress() { clearTimeout(S.longPressTimer); }
+
+badge.addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  startLongPress(t.clientX, t.clientY);
+}, {passive:true});
+badge.addEventListener('touchend', cancelLongPress, {passive:true});
+badge.addEventListener('touchmove', cancelLongPress, {passive:true});
+badge.addEventListener('mousedown', e => startLongPress(e.clientX, e.clientY));
+badge.addEventListener('mouseup', cancelLongPress);
+
+// Dismiss secret on tap elsewhere
+document.addEventListener('click', (e) => {
+  if (S.secretShown && !badge.contains(e.target) && !secret.contains(e.target)) {
+    secret.classList.add('hidden');
+    S.secretShown = false;
+  }
+});
+
+// ══════════════════════════════════════════════
+//  SHARE BUTTON
+// ══════════════════════════════════════════════
+document.getElementById('share-btn').addEventListener('click', async (e) => {
+  burst(e.clientX, e.clientY);
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: 'Claude Code Magic ✨',
+        text: 'スマホからAIがこのWebアプリを作りました！\nAn AI built this entire app from a smartphone. Magic! 🤖✨',
+        url: window.location.href,
+      });
+    } catch (err) {
+      if (err.name !== 'AbortError') fallbackShare();
+    }
+  } else {
+    fallbackShare();
+  }
+});
+
+function fallbackShare() {
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(window.location.href)
+      .then(() => toast('🔗 URLをコピーしました / URL Copied!'))
+      .catch(() => toast('📋 URLをコピーしてください'));
+  } else {
+    toast('📋 URLをコピーしてシェアしてください');
+  }
+}
+
+// ══════════════════════════════════════════════
+//  SHAKE → CONFETTI
+// ══════════════════════════════════════════════
+function attachShake() {
+  window.addEventListener('devicemotion', (e) => {
+    const a = e.accelerationIncludingGravity;
+    if (!a) return;
+    const delta = Math.abs(a.x - S.prevAccel.x) + Math.abs(a.y - S.prevAccel.y) + Math.abs(a.z - S.prevAccel.z);
+    S.prevAccel = {x: a.x||0, y: a.y||0, z: a.z||0};
+    if (delta > S.shakeThreshold) {
+      const now = Date.now();
+      if (now - S.lastShakeTime > 1200) {
+        S.lastShakeTime = now;
+        confetti();
+        toast('🎊 シェイク！/ Shake!');
+      }
+    }
+  }, {passive:true});
+}
+
+if (typeof DeviceMotionEvent !== 'undefined') {
+  if (typeof DeviceMotionEvent.requestPermission === 'function') {
+    // iOS 13+: request on first touch
+    document.addEventListener('touchend', async () => {
+      try {
+        const p = await DeviceMotionEvent.requestPermission();
+        if (p === 'granted') attachShake();
+      } catch(e) {}
+    }, {once:true, passive:true});
+  } else {
+    attachShake();
+  }
+}
+
+// ══════════════════════════════════════════════
+//  VISIBILITY API — pause animations when hidden
+// ══════════════════════════════════════════════
+document.addEventListener('visibilitychange', () => {
+  S.paused = document.hidden;
+});
+</script>
+</body>
+</html>
